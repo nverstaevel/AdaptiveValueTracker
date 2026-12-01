@@ -83,15 +83,15 @@ class AvtTest {
 
 	@Test
 	void customDeltaBoundsAndFactors() {
-		Avt avt = Avt.builder(0, 1).deltaBounds(0.5, 4).acceleration(3).deceleration(0.5).build();
+		Avt avt = Avt.builder(0, 1).deltaBounds(0.5, 4).acceleration(3).deceleration(0.25).build();
+		assertEquals(0.75, avt.getContractionFactor(), EPS);
 		avt.increase();
 		avt.increase(); // 1 * 3
 		assertEquals(3, avt.getDelta(), EPS);
 		avt.increase(); // 9, capped to 4
 		assertEquals(4, avt.getDelta(), EPS);
-		avt.confirm();
-		avt.confirm();
-		avt.confirm(); // 4 -> 2 -> 1 -> 0.5
+		avt.confirm(); // 4 -> 1
+		avt.confirm(); // 0.25, raised to deltaMin
 		avt.confirm(); // stays at deltaMin
 		assertEquals(0.5, avt.getDelta(), EPS);
 	}

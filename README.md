@@ -30,6 +30,16 @@ The value stays within `[min, max]` and the step within
 can always move again after many confirmations, for instance when the target
 changes.
 
+## Convergence
+
+For a fixed target and exact feedback, the tracker provably converges, with
+an explicit bound on the number of feedbacks: with the default factors the
+error is multiplied by at most 2/3 every two feedbacks. Acceleration `a` and
+deceleration `d` must give a contraction factor `rho < 1` (a sufficient
+condition is `a + d <= 2`); other factors are rejected, as some of them make
+the tracker oscillate or diverge. `AvtConvergence` computes `rho` and the
+bound. Proofs and limits: [docs/convergence.md](docs/convergence.md).
+
 ## Usage
 
 ```java
@@ -64,7 +74,8 @@ Default values when not set:
 | deceleration | 1/3 |
 
 Invalid parameters (non-finite values, `delta ≤ 0`, `min ≥ max`, value out of
-bounds, `acceleration ≤ 1`, deceleration outside `]0, 1[`) raise an
+bounds, `acceleration ≤ 1`, deceleration outside `]0, 1[`, contraction factor
+`≥ 1`) raise an
 `IllegalArgumentException`. `setValue` and `updateValue` reset the feedback
 history, so the next move does not accelerate. Instances are thread-safe.
 
