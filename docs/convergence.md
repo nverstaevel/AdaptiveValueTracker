@@ -171,3 +171,38 @@ $\rho \ge 1$.
 - **Not covered**: noisy feedback (one wrong feedback can shrink the step far
   from the target) and moving targets. Both need a different, probabilistic or
   tracking-error, analysis.
+
+## 6. Machine-checked proof (Lean 4)
+
+[`lean/AvtProof/Convergence.lean`](../lean/AvtProof/Convergence.lean) checks
+the results above with Lean 4 and Mathlib. `step` models `Avt.update` over the
+reals for a fixed target with exact feedback (`GOOD` exactly when $x = t$),
+without step clamping.
+
+| Result | Lean |
+|---|---|
+| $(a-1)G_k = a^k - 1$ | `G_mul` |
+| Lemma 0 ($k^{\star} \ge 2$) | `cycle_length_ge_two` |
+| Lemma 1 (first overshoot) | `first_phase`, `first_step_bound` |
+| Lemma 2 (one cycle) | `approach`, `cycle` |
+| Theorem | `stays_below`, `passed_after`, `convergence` |
+| Corollary (default factors) | `default_factors`, `convergence_default` |
+| $a + d \le 2 \Rightarrow \rho < 1$ | `rho_lt_one_of_sum_le_two` |
+| Counterexample at $\rho = 1$ | `counterexample` |
+
+`convergence` holds for any $K \ge 1$ with $d\,G_K \ge 1$ and
+$d\,a^{K-1} < 1$, and any $k_0 \ge 1$ with $D \le \delta_0 G_{k_0}$; the
+minimal choices give $k^{\star}$ and the bound of Lemma 1. The theorems depend
+only on Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+Not checked by Lean: the closed form of $N(\varepsilon)$ with logarithms (it
+follows from choosing $j$), the remarks of §5 (clamping, floating point), and
+the numerical observations for $\rho > 1$.
+
+To check the proof (downloads Mathlib's precompiled cache, about 5 GB):
+
+```bash
+cd lean
+lake exe cache get
+lake build
+```

@@ -38,7 +38,8 @@ error is multiplied by at most 2/3 every two feedbacks. Acceleration `a` and
 deceleration `d` must give a contraction factor `rho < 1` (a sufficient
 condition is `a + d <= 2`); other factors are rejected, as some of them make
 the tracker oscillate or diverge. `AvtConvergence` computes `rho` and the
-bound. Proofs and limits: [docs/convergence.md](docs/convergence.md).
+bound. Proofs and limits: [docs/convergence.md](docs/convergence.md); the
+proof is machine-checked in Lean 4 ([lean/](lean/)).
 
 ## Usage
 
