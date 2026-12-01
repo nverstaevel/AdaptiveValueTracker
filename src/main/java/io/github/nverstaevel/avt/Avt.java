@@ -22,6 +22,11 @@ import java.util.Objects;
  * auto-organisateurs : application à la personnalisation de l'accès à
  * l'information. PhD Thesis (French), Université de Toulouse, 2011.
  * <p>
+ * For a fixed target and exact feedback, the tracker provably converges when
+ * the factors give a contraction factor {@code rho < 1} (see
+ * {@link AvtConvergence} and {@code docs/convergence.md}); other factors are
+ * rejected. The default factors give {@code rho = 2/3}.
+ * <p>
  * Instances are thread-safe.
  *
  * @author Verstaevel Nicolas - nicolas.a.verstaevel@sogeti.com
@@ -77,6 +82,12 @@ public class Avt implements Serializable, FeedbackFunctionInterface {
 		}
 		if (!(b.deceleration > 0 && b.deceleration < 1)) {
 			throw new IllegalArgumentException("deceleration must be in ]0, 1[, got " + b.deceleration);
+		}
+		double rho = AvtConvergence.contractionFactor(b.acceleration, b.deceleration);
+		if (!(rho < 1)) {
+			throw new IllegalArgumentException("acceleration " + b.acceleration + " and deceleration "
+					+ b.deceleration + " give a contraction factor of " + rho
+					+ " >= 1: convergence is not guaranteed (see docs/convergence.md)");
 		}
 
 		double dMax = b.deltaMax != null ? b.deltaMax
@@ -147,6 +158,15 @@ public class Avt implements Serializable, FeedbackFunctionInterface {
 	 */
 	public synchronized AvtFeedback getLastFeedback() {
 		return lastFeedback;
+	}
+
+	/**
+	 * @return The contraction factor of this tracker's factors, see
+	 *         {@link AvtConvergence#contractionFactor(double, double)}. Always
+	 *         {@code < 1}.
+	 */
+	public double getContractionFactor() {
+		return AvtConvergence.contractionFactor(acceleration, deceleration);
 	}
 
 	/** @return The lower bound of the value. */
@@ -298,7 +318,10 @@ public class Avt implements Serializable, FeedbackFunctionInterface {
 
 		/**
 		 * @param deceleration Factor applied to the step after a reversal or a
-		 *                     confirmation. Must be in ]0, 1[.
+		 *                     confirmation. Must be in ]0, 1[. Together with the
+		 *                     acceleration, it must give a contraction factor
+		 *                     {@code < 1}, see {@link AvtConvergence}; a sufficient
+		 *                     condition is {@code acceleration + deceleration <= 2}.
 		 * @return This builder.
 		 */
 		public Builder deceleration(double deceleration) {

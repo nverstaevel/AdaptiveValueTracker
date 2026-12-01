@@ -30,6 +30,42 @@ The value stays within `[min, max]` and the step within
 can always move again after many confirmations, for instance when the target
 changes.
 
+## Convergence: what is proven
+
+The convergence of the AVT is proven in [docs/convergence.md](docs/convergence.md),
+and the proof is **machine-checked in Lean 4 with Mathlib** ([lean/](lean/)).
+The Lean model reproduces the update rule of `Avt.update` over the reals.
+
+**Setting.** Fixed target, exact feedback (`GREATER` / `LOWER` / `GOOD`
+exactly when the value is below / above / on the target), acceleration `a > 1`,
+deceleration `0 < d < 1`, initial step `δ₀`, initial distance `D`.
+
+Two constants drive the result:
+
+- `k*`, the smallest `k` with `a^k ≥ 1 + (a − 1)/d`: the maximum number of
+  moves between two consecutive overshoots of the target;
+- `ρ = d · a^(k* − 1)`, the contraction factor.
+
+| Result | Status | Lean |
+|---|---|---|
+| **Convergence**: if `ρ < 1`, after `k₀ + k*·j` feedbacks the error stays below `ρ^j · (δ₀ + (a − 1)·D)` forever, where `k₀ = ⌈log_a(1 + (a − 1)·D/δ₀)⌉` | Machine-checked | `convergence`, `first_step_bound` |
+| **Default factors** (`a = 2`, `d = 1/3`): `k* = 2`, `ρ = 2/3`, so the error is multiplied by at most 2/3 every two feedbacks | Machine-checked | `default_factors`, `convergence_default` |
+| **Simple criterion**: `a + d ≤ 2` implies `ρ < 1` (e.g. Rprop's 1.2 / 0.5) | Machine-checked | `rho_lt_one_of_sum_le_two` |
+| **Counterexample at `ρ = 1`**: with `a = 2`, `d = 1/2`, `δ₀ = 1`, start `0` and target `1/10`, the error never drops below `1/10` | Machine-checked | `counterexample` |
+| Bound on the number of feedbacks: `N(ε) = k₀ + k*·⌈log_{1/ρ}((δ₀ + (a − 1)·D)/ε)⌉`; e.g. 124 for `D = 10⁶`, `δ₀ = 1`, `ε = 10⁻³` (59 in practice) | Follows directly from the theorem; written proof | — |
+| Value bounds `[min, max]` containing the target, and step bounds with `deltaMin ≤ d·ε`, do not break the result | Written proof | — |
+| For `ρ > 1` the tracker usually diverges | Numerical evidence only (15,760 of 15,948 random cases) | — |
+| Noisy feedback, moving target, floating-point rounding | **Not covered** | — |
+
+The Lean theorems depend only on Lean's standard axioms (`propext`,
+`Classical.choice`, `Quot.sound`) and contain no `sorry`. The bound is also
+checked by the Java tests on 3,000 random cases.
+
+**Consequences in the code.** `Avt` rejects factors with `ρ ≥ 1`, since
+convergence is then not guaranteed and some of them make the tracker oscillate
+or diverge. `AvtConvergence` computes `k*`, `ρ` and `N(ε)`, and
+`Avt.getContractionFactor()` returns `ρ`.
+
 ## Usage
 
 ```java
@@ -64,7 +100,8 @@ Default values when not set:
 | deceleration | 1/3 |
 
 Invalid parameters (non-finite values, `delta ≤ 0`, `min ≥ max`, value out of
-bounds, `acceleration ≤ 1`, deceleration outside `]0, 1[`) raise an
+bounds, `acceleration ≤ 1`, deceleration outside `]0, 1[`, contraction factor
+`≥ 1`) raise an
 `IllegalArgumentException`. `setValue` and `updateValue` reset the feedback
 history, so the next move does not accelerate. Instances are thread-safe.
 
@@ -75,6 +112,15 @@ Requires Java 11+ and Maven.
 ```bash
 mvn test      # run the tests
 mvn package   # build target/adaptive-value-tracker-<version>.jar
+```
+
+To check the Lean proof (requires [elan](https://github.com/leanprover/elan);
+downloads Mathlib's precompiled cache, about 5 GB):
+
+```bash
+cd lean
+lake exe cache get
+lake build
 ```
 
 ## License
